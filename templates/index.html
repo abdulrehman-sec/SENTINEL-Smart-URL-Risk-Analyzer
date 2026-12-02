@@ -1,0 +1,356 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080d18">
+    <title>SENTINEL | Smart URL Risk Analyzer</title>
+    <link rel="icon" type="image/svg+xml"href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="app-shell">
+
+        <header class="topbar">
+            <a class="brand" href="/">
+                <div class="brand-mark">S</div>
+                <div class="brand-copy">
+                    <h1>SENTINEL</h1>
+                    <span>URL SECURITY INTELLIGENCE</span>
+                </div>
+            </a>
+
+            <div class="system-status">
+                <span class="status-dot"></span>
+                SYSTEM OPERATIONAL
+            </div>
+        </header>
+
+        <main class="dashboard">
+
+            <section class="welcome-section">
+                <div>
+                    <p class="eyebrow">SECURITY DASHBOARD / OVERVIEW</p>
+                    <h2>Know what's behind <span>the link.</span></h2>
+                    <p class="welcome-description">
+                        Analyze URLs for suspicious patterns, phishing indicators
+                        and potential brand impersonation before visiting them.
+                    </p>
+                </div>
+                <div class="welcome-icon" aria-hidden="true">⌁</div>
+            </section>
+
+            <section class="stats-grid" aria-label="Scan statistics">
+
+                <article class="stat-card">
+                    <div class="stat-top">
+                        <span class="stat-label">TOTAL SCANS</span>
+                        <span class="stat-icon">⌕</span>
+                    </div>
+                    <div class="stat-value">{{ stats.total }}</div>
+                    <p class="stat-foot">URLs analyzed</p>
+                </article>
+
+                <article class="stat-card safe-stat">
+                    <div class="stat-top">
+                        <span class="stat-label">SAFE URLS</span>
+                        <span class="stat-icon">✓</span>
+                    </div>
+                    <div class="stat-value">{{ stats.safe }}</div>
+                    <p class="stat-foot">No detected indicators</p>
+                </article>
+
+                <article class="stat-card suspicious-stat">
+                    <div class="stat-top">
+                        <span class="stat-label">SUSPICIOUS URLS</span>
+                        <span class="stat-icon">!</span>
+                    </div>
+                    <div class="stat-value">{{ stats.suspicious }}</div>
+                    <p class="stat-foot">Requires caution</p>
+                </article>
+
+                <article class="stat-card dangerous-stat">
+                    <div class="stat-top">
+                        <span class="stat-label">DANGEROUS URLS</span>
+                        <span class="stat-icon">×</span>
+                    </div>
+                    <div class="stat-value">{{ stats.dangerous }}</div>
+                    <p class="stat-foot">High-risk indicators</p>
+                </article>
+
+            </section>
+
+            <section class="dashboard-grid">
+
+                <div class="main-column">
+
+                    <section class="panel scanner-panel">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">URL INSPECTION</p>
+                                <h3>Analyze a website</h3>
+                            </div>
+                            <span class="panel-symbol">⌁</span>
+                        </div>
+
+                        <p class="panel-description">
+                            Enter a complete URL below. SENTINEL will inspect
+                            its structure and check for suspicious indicators.
+                        </p>
+
+                        <form method="POST" class="scanner-form">
+                            <label for="url">WEBSITE URL</label>
+                            <div class="input-row">
+                                <span class="input-prefix">↗</span>
+                                <input
+                                    type="text"
+                                    id="url"
+                                    name="url"
+                                    placeholder="https://example.com"
+                                    autocomplete="url"
+                                    required
+                                >
+                                <button type="submit">
+                                    Analyze URL <span>→</span>
+                                </button>
+                            </div>
+                        </form>
+
+                        <div class="scanner-security-note">
+                            <span class="lock-icon">▣</span>
+                            <span>Analysis is performed by this application's local rules.</span>
+                        </div>
+                    </section>
+
+                    {% if result %}
+                        {% if result.valid %}
+
+                            <section class="panel report-panel">
+                                <div class="panel-heading report-heading">
+                                    <div>
+                                        <p class="eyebrow">ANALYSIS COMPLETE</p>
+                                        <h3>Security report</h3>
+                                    </div>
+                                    <span class="report-tag">SCAN RESULT</span>
+                                </div>
+
+                                <div class="risk-overview">
+                                    <div>
+                                        <span class="field-label">DETECTED RISK LEVEL</span>
+                                        <h4 class="risk-value risk-{{ result.risk|lower }}">
+                                            {{ result.risk }}
+                                        </h4>
+                                    </div>
+
+                                    <div class="score-display">
+                                        <strong>{{ result.score }}</strong>
+                                        <span>/ 100</span>
+                                    </div>
+                                </div>
+
+                                <div class="risk-track">
+                                    <div
+                                        class="risk-progress risk-progress-{{ result.risk|lower }}"
+                                        style="width: {{ result.score }}%;"
+                                    ></div>
+                                </div>
+
+                                <div class="report-details">
+                                    <div class="report-detail">
+                                        <span class="field-label">ANALYZED URL</span>
+                                        <p>{{ result.url }}</p>
+                                    </div>
+                                    <div class="report-detail">
+                                        <span class="field-label">DOMAIN</span>
+                                        <p>{{ result.domain }}</p>
+                                    </div>
+                                </div>
+
+                                <div class="indicators-section">
+                                    <div class="section-title-row">
+                                        <h4>Detected indicators</h4>
+                                        <span>{{ result.explanations|length }} FOUND</span>
+                                    </div>
+
+                                    {% if result.explanations %}
+                                        <div class="indicator-list">
+                                            {% for item in result.explanations %}
+                                                <article class="indicator-card">
+                                                    <span class="indicator-marker">!</span>
+                                                    <div>
+                                                        <h5>{{ item.indicator }}</h5>
+                                                        <p>{{ item.explanation }}</p>
+                                                    </div>
+                                                </article>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        <div class="no-indicators">
+                                            <span>✓</span>
+                                            No suspicious indicators were detected by the current rules.
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <p class="disclaimer">
+                                    <strong>Important:</strong> This report is based on
+                                    heuristic security rules. It is an initial risk
+                                    assessment, not a guarantee that a website is
+                                    safe or malicious.
+                                </p>
+                            </section>
+
+                        {% else %}
+
+                            <section class="panel error-panel">
+                                <p class="eyebrow">ANALYSIS COULD NOT COMPLETE</p>
+                                <h3>Invalid URL</h3>
+                                <p>{{ result.error }}</p>
+                            </section>
+
+                        {% endif %}
+                    {% endif %}
+
+                </div>
+
+                <aside class="side-column">
+
+                    <section class="panel distribution-panel">
+                        <div class="panel-heading">
+                            <div>
+                                <p class="eyebrow">ANALYTICS</p>
+                                <h3>Risk distribution</h3>
+                            </div>
+                        </div>
+
+                        {% set total = stats.total if stats.total > 0 else 1 %}
+
+                        <div class="distribution-total">
+                            <strong>{{ stats.total }}</strong>
+                            <span>total scans</span>
+                        </div>
+
+                        <div class="distribution-bar" role="img" aria-label="Distribution of safe, suspicious and dangerous scans">
+                            <div class="bar-safe"
+                                 style="width: {{ (stats.safe / total) * 100 }}%"></div>
+                            <div class="bar-suspicious"
+                                 style="width: {{ (stats.suspicious / total) * 100 }}%"></div>
+                            <div class="bar-dangerous"
+                                 style="width: {{ (stats.dangerous / total) * 100 }}%"></div>
+                        </div>
+
+                        <div class="legend-list">
+                            <div class="legend-row">
+                                <span><i class="legend-dot dot-safe"></i> Safe</span>
+                                <strong>{{ stats.safe }}</strong>
+                            </div>
+                            <div class="legend-row">
+                                <span><i class="legend-dot dot-suspicious"></i> Suspicious</span>
+                                <strong>{{ stats.suspicious }}</strong>
+                            </div>
+                            <div class="legend-row">
+                                <span><i class="legend-dot dot-dangerous"></i> Dangerous</span>
+                                <strong>{{ stats.dangerous }}</strong>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="panel methodology-panel">
+                        <p class="eyebrow">HOW IT WORKS</p>
+                        <h3>Multiple security checks</h3>
+                        <p>
+                            SENTINEL evaluates URL characteristics using
+                            rule-based checks.
+                        </p>
+                        <ul>
+                            <li>Suspicious keywords and symbols</li>
+                            <li>IP address and URL structure checks</li>
+                            <li>Brand impersonation patterns</li>
+                            <li>Typosquatting and Unicode checks</li>
+                        </ul>
+                        <div class="methodology-foot">
+                            <span class="status-dot"></span>
+                            Rule-based analysis engine
+                        </div>
+                    </section>
+
+                </aside>
+            </section>
+
+            <section class="panel history-panel">
+                
+<div class="panel-heading history-heading">
+    <div>
+        <p class="eyebrow">DATABASE RECORDS</p>
+        <h3>Recent scan history</h3>
+    </div>
+
+    <div class="history-actions">
+        <span class="report-tag">{{ history|length }} RECORDS</span>
+
+        {% if history %}
+            <form action="{{ url_for('clear_history') }}" method="POST"
+                  onsubmit="return confirm('Are you sure you want to permanently clear all scan history?');">
+                <button type="submit" class="clear-history-btn">
+                    Clear History
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+
+                {% if history %}
+                    <div class="history-table-wrap">
+                        <table class="history-table">
+                            <thead>
+                                <tr>
+                                    <th>DATE</th>
+                                    <th>URL</th>
+                                    <th>DOMAIN</th>
+                                    <th>RISK LEVEL</th>
+                                    <th>SCORE</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for scan in history %}
+                                    <tr>
+                                        <td class="history-date">{{ scan["scan_date"] }}</td>
+                                        <td class="history-url">{{ scan["url"] }}</td>
+                                        <td>{{ scan["domain"] }}</td>
+                                        <td>
+                                            <span class="history-risk risk-{{ scan['risk_level']|lower }}">
+                                                {{ scan["risk_level"] }}
+                                            </span>
+                                        </td>
+                                        <td class="history-score">{{ scan["risk_score"] }}/100</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="empty-history">
+                        <span>⌕</span>
+                        <p>No previous scans found.</p>
+                        <small>Your analyzed URLs will appear here.</small>
+                    </div>
+                {% endif %}
+            </section>
+
+        </main>
+
+        <footer class="footer">
+            <div class="footer-brand">
+                <span class="footer-mark">S</span>
+                <span>SENTINEL</span>
+            </div>
+            <p>SMART URL RISK ANALYZER <span>•</span> CYBERSECURITY PROJECT</p>
+            <p>© 2026 SENTINEL</p>
+        </footer>
+
+    </div>
+</body>
+</html>
